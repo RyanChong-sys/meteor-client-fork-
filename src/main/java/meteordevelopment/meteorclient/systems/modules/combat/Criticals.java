@@ -17,6 +17,7 @@ import meteordevelopment.meteorclient.systems.modules.Modules;
 import meteordevelopment.meteorclient.utils.entity.EntityUtils;
 import meteordevelopment.orbit.EventHandler;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+import net.minecraft.network.protocol.game.ServerboundClientTickEndPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.world.entity.Entity;
@@ -87,9 +88,7 @@ public class Criticals extends Module {
             if (mace.get() && mc.player.getMainHandItem().getItem() instanceof MaceItem) {
                 if (mc.player.isFallFlying()) return;
 
-                sendPacket(0);
-                sendPacket(1.501 + extraHeight.get());
-                sendPacket(0);
+                sendPackets(0, 1.501 + extraHeight.get(), 0);
             } else {
                 if (skipCrit()) return;
 
@@ -100,17 +99,13 @@ public class Criticals extends Module {
 
                 switch (mode.get()) {
                     case Packet -> {
-                        sendPacket(0.0625);
-                        sendPacket(0);
+                        sendPackets(0.0625, 0);
                     }
                     case UpdatedNCP -> {
-                        sendPacket(0.0000008);
-                        sendPacket(0);
+                        sendPackets(0.0000008, 0);
                     }
                     case OldNCP -> {
-                        sendPacket(0.11);
-                        sendPacket(0.1100013579);
-                        sendPacket(0.0000013579);
+                        sendPackets(0.11, 0.1100013579, 0.0000013579);
                     }
                     case Jump, MiniJump -> {
                         if (!sendPackets) {
@@ -168,6 +163,16 @@ public class Criticals extends Module {
             } else {
                 sendTimer--;
             }
+        }
+    }
+
+    private void sendPackets(double... heights) {
+        // Finish the previous movement packet group before sending critical packets.
+        mc.player.connection.send(ServerboundClientTickEndPacket.INSTANCE);
+
+        for (double height : heights) {
+            sendPacket(height);
+            mc.player.connection.send(ServerboundClientTickEndPacket.INSTANCE);
         }
     }
 
